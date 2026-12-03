@@ -1,0 +1,1 @@
+ 20261203-005748,[command] python run_expid.py --config config/test_dropout03 --expid DIN_MicroLens_1M_x2_001_216fecd2 --gpu -1,[exp_id] DIN_MicroLens_1M_x2_001_216fecd2,[dataset_id] MicroLens_1M_x2,[train] N.A.,[val] AUC: 0.673796 - logloss: 0.477988
