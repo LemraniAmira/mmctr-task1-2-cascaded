@@ -178,23 +178,8 @@ tuner_space:
 5. `python prediction.py --config <config> --expid <expid printed in the training log> --gpu 0`
    (the column of the submission must be named `Task1&2`).
 
-## 6. Repository content
 
-| File | Role |
-|---|---|
-| `mmctr_results.ipynb` | notebook with the pipeline, the results tables and the charts (outputs included) |
-| `task1_make.py` | Task 1: builds the 128-d item embeddings (variants `l2`, `plain`, `std`) |
-| `make_subset2.py` | random train/validation subsets (laptop) |
-| `patch_din.py`, `src/DIN_mean.py` | Task 2 experiment (mean pooling of the history) |
-| `src/DIN.py` | baseline DIN model (unchanged) |
-| `prediction.py` | test prediction, column renamed to `Task1&2` |
-| `config/test_local.yaml` | training configuration used on the laptop |
-| `results_log.csv` | validation AUC and logloss of the runs made with `test_local.yaml` |
-| `config/test_dropout03.yaml` | laptop configuration with dropout 0.3 |
-| `results_log_dropout03.csv` | validation result of the laptop dropout 0.3 run |
-| `results_log_kaggle.csv` | validation AUC and logloss of the Kaggle runs (4.9%, 50%, 70% of train) |
-
-## 7. Limitations
+## 6. Limitations
 
 - Only 70% of the training data was used (the 100% run was not done), so scores are not comparable with full-data leaderboard entries.
 - The comparison between the provided embeddings and the `l2` embeddings was made only with 4.9% of the training data;
