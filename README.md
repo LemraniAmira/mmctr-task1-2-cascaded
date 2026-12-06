@@ -108,10 +108,6 @@ In 4.2, the 4.9% run used batch size 1024 and the others 4096, so the batch size
 | l2 embeddings, DIN (dropout 0.3), best epoch (3), 50% of train | not scored (platform blocked); validation AUC 0.7337 |
 | l2 embeddings, DIN (dropout 0.3), best epoch (3), 70% of train (final) | not scored (platform blocked); validation AUC 0.7440 |
 
-The Codabench platform was blocked, so the 50% and 70% models were not scored. As agreed with the instructor, their results are reported
-with the validation AUC (full validation set, 340,220 rows) computed by the training framework. Prediction files in the required format
-(343,025 rows, columns `ID` and `Task1&2`, probabilities between 0.0002 and 0.92, mean 0.19 for the 70% model) were generated.
-
 ### 4.4 Reading the results
 
 - L2-normalising the text and image vectors before the PCA gave the best AUC of the three fusion
