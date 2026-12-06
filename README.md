@@ -9,6 +9,8 @@ Student project for the Multimodal CTR Prediction Challenge
 **Final model:** `l2` item embeddings (Task 1) + baseline DIN with dropout 0.3 (Task 2), trained on 70% of the training data.
 Validation AUC **0.7440** (logloss 0.4379) on the full validation set (340,220 rows).
 
+![Architecture of the project: Task 1 item embeddings (BERT + CLIP, L2-normalise, PCA to 128-d) then Task 2 DIN CTR model](architecture_mmctr.png)
+
 ## 1. What the challenge asks
 
 Two separate, disjoint models, trained separately (no end-to-end training of both):
@@ -58,11 +60,6 @@ The older x1 version contains leaked labels, so it is not used.
 | Kaggle (GPU), final | train | 4,309,637 (random sample, seed 2026) | 6,155,540 | 70% |
 | Kaggle (GPU), final | valid | 340,220 | 340,220 | **100%** |
 | Kaggle (GPU), final | test | 343,025 | 343,025 | **100%** |
-
-The first series of runs was done on a laptop with 8 GB of RAM and no GPU, so only a part of the training data
-was used. The second series was done on Kaggle (GPU), which allowed 50% and 70% of the training data and the
-full validation set. Partial training was allowed; the full test set is always used for the final prediction.
-All 91,717 items are kept in `item_info.parquet`.
 
 ## 4. Results
 
@@ -178,7 +175,6 @@ tuner_space:
 5. `python prediction.py --config <config> --expid <expid printed in the training log> --gpu 0`
    (the column of the submission must be named `Task1&2`).
 
-
 ## 6. Limitations
 
 - Only 70% of the training data was used (the 100% run was not done), so scores are not comparable with full-data leaderboard entries.
@@ -189,8 +185,11 @@ tuner_space:
 - The 50% and 70% models were not scored on Codabench; their evidence is the validation AUC.
 - Scripts contain hard-coded Windows paths that must be edited.
 
-## 8. Credits and license
+## 7. Credits and license
 
+Baseline code: https://github.com/reczoo/WWW2025_MMCTR_Challenge (built on FuxiCTR, Apache License 2.0).
+Dataset: MicroLens-1M, Y. Ni et al., "A Content-Driven Micro-Video Recommendation Dataset at Scale", arXiv 2023.
+This repository is released under the Apache License 2.0.
 - Baseline code: https://github.com/reczoo/WWW2025_MMCTR_Challenge (built on FuxiCTR, Apache License 2.0).
 - Dataset: MicroLens-1M, Y. Ni et al., "A Content-Driven Micro-Video Recommendation Dataset at Scale", arXiv 2023.
 - This repository is released under the Apache License 2.0.
