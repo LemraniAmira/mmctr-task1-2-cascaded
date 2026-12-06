@@ -106,7 +106,11 @@ In 4.2, the 4.9% run used batch size 1024 and the others 4096, so the batch size
 | l2 embeddings, DIN (dropout 0.1), best epoch (2), 4.9% of train | not scored (platform blocked); validation AUC 0.6707 |
 | l2 embeddings, DIN (dropout 0.3), best epoch (2), 4.9% of train | not scored (platform blocked); validation AUC 0.6738 |
 | l2 embeddings, DIN (dropout 0.3), best epoch (3), 50% of train | not scored (platform blocked); validation AUC 0.7337 |
-| l2 embeddings, DIN (dropout 0.3), best epoch (3), 70% of train (final) |not scored (platform blocked); validation AUC 0.7440 |
+| l2 embeddings, DIN (dropout 0.3), best epoch (3), 70% of train (final) | not scored (platform blocked); validation AUC 0.7440 |
+
+The Codabench platform was blocked, so the 50% and 70% models were not scored. As agreed with the instructor, their results are reported
+with the validation AUC (full validation set, 340,220 rows) computed by the training framework. Prediction files in the required format
+(343,025 rows, columns `ID` and `Task1&2`, probabilities between 0.0002 and 0.92, mean 0.19 for the 70% model) were generated.
 
 ### 4.4 Reading the results
 
@@ -178,9 +182,25 @@ tuner_space:
 5. `python prediction.py --config <config> --expid <expid printed in the training log> --gpu 0`
    (the column of the submission must be named `Task1&2`).
 
-## 6. Limitations
+## 6. Repository content
 
-- Only 70% of the training data was used, so scores are not comparable with full-data leaderboard entries.
+| File | Role |
+|---|---|
+| `mmctr_results.ipynb` | notebook with the pipeline, the results tables and the charts (outputs included) |
+| `task1_make.py` | Task 1: builds the 128-d item embeddings (variants `l2`, `plain`, `std`) |
+| `make_subset2.py` | random train/validation subsets (laptop) |
+| `patch_din.py`, `src/DIN_mean.py` | Task 2 experiment (mean pooling of the history) |
+| `src/DIN.py` | baseline DIN model (unchanged) |
+| `prediction.py` | test prediction, column renamed to `Task1&2` |
+| `config/test_local.yaml` | training configuration used on the laptop |
+| `results_log.csv` | validation AUC and logloss of the runs made with `test_local.yaml` |
+| `config/test_dropout03.yaml` | laptop configuration with dropout 0.3 |
+| `results_log_dropout03.csv` | validation result of the laptop dropout 0.3 run |
+| `results_log_kaggle.csv` | validation AUC and logloss of the Kaggle runs (4.9%, 50%, 70% of train) |
+
+## 7. Limitations
+
+- Only 70% of the training data was used (the 100% run was not done), so scores are not comparable with full-data leaderboard entries.
 - The comparison between the provided embeddings and the `l2` embeddings was made only with 4.9% of the training data;
   it was not repeated with 50% or 70%, so it is not shown that `l2` still helps at that size.
 - Each configuration was run once; no repeated runs or hyper-parameter search.
@@ -188,7 +208,7 @@ tuner_space:
 - The 50% and 70% models were not scored on Codabench; their evidence is the validation AUC.
 - Scripts contain hard-coded Windows paths that must be edited.
 
-## 7. Credits and license
+## 8. Credits and license
 
 - Baseline code: https://github.com/reczoo/WWW2025_MMCTR_Challenge (built on FuxiCTR, Apache License 2.0).
 - Dataset: MicroLens-1M, Y. Ni et al., "A Content-Driven Micro-Video Recommendation Dataset at Scale", arXiv 2023.
