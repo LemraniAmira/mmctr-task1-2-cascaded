@@ -27,11 +27,11 @@ Ranking metric: AUC on the full test set (column name `Task1&2`).
 ## 3. Data used
 
 Dataset: MicroLens_1M_x2 (https://modelscope.cn/datasets/reczoo/MicroLens_1M_x2/files).
-The older x1 version contains leaked labels, so it is not used.
+
 
 | Split | Rows used | Rows available | Share |
 |---|---|---|---|
-| train | 4,309,637 (random sample, seed 2026) | 6,155,540 | 70% |
+| train | 4,309,637 | 6,155,540 | 70% |
 | valid | 340,220 | 340,220 | **100%** |
 | test | 343,025 | 343,025 | **100%** |
 
