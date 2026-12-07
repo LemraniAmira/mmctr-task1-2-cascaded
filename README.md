@@ -4,12 +4,10 @@ Student project for the Multimodal CTR Prediction Challenge
 (https://www.codabench.org/competitions/5372).
 
 - Author: **LEMRANI Amira**
-- Codabench username: **amira_lemrani**
 
 **Final model:** `l2` item embeddings (Task 1) + baseline DIN with dropout 0.3 (Task 2), trained on 70% of the training data.
 Validation AUC **0.7440** (logloss 0.4379) on the full validation set (340,220 rows).
 
-![Architecture of the project: Task 1 item embeddings (BERT + CLIP, L2-normalise, PCA to 128-d) then Task 2 DIN CTR model](architecture_mmctr.png)
 
 ## 1. What the challenge asks
 
@@ -37,7 +35,7 @@ item_raw_feature.parquet
                                                                    |
                                          (embeddings are fixed from here on)
                                                                    v
-  train.parquet (random sample: 4.9% on the laptop, up to 70% on Kaggle)
+  train.parquet (random 70% sample, seed 2026)
         --> DIN CTR model (FuxiCTR 2.3.10) --> best epoch on validation
                                                                    |
                                                                    v
@@ -52,144 +50,52 @@ then the CTR model is trained with those embeddings read as fixed input features
 Dataset: MicroLens_1M_x2 (https://modelscope.cn/datasets/reczoo/MicroLens_1M_x2/files).
 The older x1 version contains leaked labels, so it is not used.
 
-| Setup | Split | Rows used | Rows available | Share |
-|---|---|---|---|---|
-| Laptop (CPU) | train | 300,145 (random sample, seed 2026) | 6,155,540 | 4.9% |
-| Laptop (CPU) | valid | 30,256 (random sample, seed 2026) | 340,220 | 8.9% |
-| Laptop (CPU) | test | 343,025 | 343,025 | **100%** |
-| Kaggle (GPU), final | train | 4,309,637 (random sample, seed 2026) | 6,155,540 | 70% |
-| Kaggle (GPU), final | valid | 340,220 | 340,220 | **100%** |
-| Kaggle (GPU), final | test | 343,025 | 343,025 | **100%** |
+| Split | Rows used | Rows available | Share |
+|---|---|---|---|
+| train | 4,309,637 (random sample, seed 2026) | 6,155,540 | 70% |
+| valid | 340,220 | 340,220 | **100%** |
+| test | 343,025 | 343,025 | **100%** |
 
 ## 4. Results
 
-### 4.1 Laptop runs: validation AUC (4.9% of train, same subset, same seed, 1 epoch unless noted, 30,256 validation rows)
+Final model: `l2` embeddings, DIN, dropout 0.3, batch size 4096, Adam, up to 6 epochs with early stopping (patience 3).
+Evaluated on the full validation set (340,220 rows).
 
-| Run | Task 1 embedding | CTR model | AUC | logloss |
-|---|---|---|---|---|
-| Baseline | provided `item_emb_d128` | DIN | 0.661223 | 0.478644 |
-| plain | concat + PCA | DIN | 0.663440 | 0.477764 |
-| std | standardised features + PCA | DIN | 0.661437 | 0.479116 |
-| **l2** | **L2-normalised BERT and CLIP + PCA** | DIN | **0.667123** | 0.477815 |
-| l2 + mean pooling | same as l2 | DIN + mean of history embeddings (`src/DIN_mean.py`) | 0.665399 | 0.476720 |
-| l2, 3 epochs | same as l2 | DIN, dropout 0.1 | epoch 1: 0.667123, **epoch 2: 0.670748 (best)**, epoch 3: 0.644750 (overfitting) | 0.485488 (best epoch) |
-| l2, 3 epochs, dropout 0.3 | same as l2 | DIN, `net_dropout: 0.3` | epoch 1: 0.659534, **epoch 2: 0.673796 (best)**, epoch 3: 0.652112 (overfitting) | 0.477988 (best epoch) |
-
-### 4.2 Kaggle runs: more training data (`l2` embeddings, DIN, dropout 0.3, full validation set of 340,220 rows)
-
-| Share of train | Train rows | Batch size | Epochs run | Best epoch | Validation AUC | Validation logloss |
-|---|---|---|---|---|---|---|
-| 4.9% | 300,293 | 1024 | 3 | 2 | 0.6698 | 0.4756 |
-| 50% | 3,079,186 | 4096 | 6 (early stop) | 3 | 0.733659 | 0.444507 |
-| **70%** | **4,309,637** | 4096 | 6 (early stop) | 3 | **0.743951** | **0.437910** |
+| Metric | Value |
+|---|---|
+| **Validation AUC** | **0.743951** |
+| Validation logloss | 0.437910 |
+| Best epoch | 3 |
+| Epochs run | 6 (early stop) |
 
 Validation AUC per epoch:
 
-| Share of train | Epoch 1 | Epoch 2 | Epoch 3 | Epoch 4 | Epoch 5 | Epoch 6 |
-|---|---|---|---|---|---|---|
-| 4.9% | 0.6544 | 0.6698 | 0.6515 | | | |
-| 50% | 0.722530 | 0.731302 | **0.733659** | 0.728913 | 0.710902 | 0.707754 |
-| 70% | 0.729208 | 0.740407 | **0.743951** | 0.742407 | 0.729766 | 0.727350 |
+| Epoch 1 | Epoch 2 | Epoch 3 | Epoch 4 | Epoch 5 | Epoch 6 |
+|---|---|---|---|---|---|
+| 0.729208 | 0.740407 | **0.743951** | 0.742407 | 0.729766 | 0.727350 |
 
-The validation numbers of 4.1 (30,256 rows) and 4.2 (340,220 rows) are **not directly comparable**.
-In 4.2, the 4.9% run used batch size 1024 and the others 4096, so the batch size also changed with the data size.
+The AUC peaks at epoch 3 and then falls (overfitting). The framework keeps the best epoch.
 
-### 4.3 Codabench (full test set, 343,025 rows)
+Submission file of the final model: `prediction.csv`, shape (343,025, 2), columns `ID`, `Task1&2`,
+predicted click probability mean 0.194 (min 0.0002, max 0.918).
 
-| Submission | Score |
-|---|---|
-| Baseline embeddings, DIN, 1 epoch (4.9% of train) | 0.6590 |
-| l2 embeddings, DIN, 1 epoch (4.9% of train) | 0.6644 |
-| l2 embeddings, DIN (dropout 0.1), best epoch (2), 4.9% of train | not scored (platform blocked); validation AUC 0.6707 |
-| l2 embeddings, DIN (dropout 0.3), best epoch (2), 4.9% of train | not scored (platform blocked); validation AUC 0.6738 |
-| l2 embeddings, DIN (dropout 0.3), best epoch (3), 50% of train | not scored (platform blocked); validation AUC 0.7337 |
-| l2 embeddings, DIN (dropout 0.3), best epoch (3), 70% of train (final) | not scored (platform blocked); validation AUC 0.7440 |
+The notebook `mmctr_results.ipynb` shows these results with the code of the Task 1 embedding function and the AUC curve.
 
-### 4.4 Reading the results
+## 5. Architecture of the project
 
-- L2-normalising the text and image vectors before the PCA gave the best AUC of the three fusion
-  variants tested, on validation and on the Codabench test set (4.9% of the training data).
-- The Task 2 architecture change tested (adding a mean of the history embeddings next to the DIN attention)
-  did not improve AUC, so the architecture stays the baseline DIN. What was tuned for Task 2 is the training:
-  the number of epochs (best epoch kept), the dropout (0.3 instead of 0.1) and the amount of training data.
-- Using more training data was the largest improvement: the validation AUC went from 0.6698 (4.9%) to
-  0.7337 (50%) and 0.7440 (70%). The gain from 50% to 70% (+0.010) is smaller than from 4.9% to 50%.
-- In every run the AUC peaks at epoch 2 or 3 and then falls while the training loss keeps decreasing
-  (overfitting). The framework keeps the best epoch.
-- Every run was done once with a fixed seed, so small differences (about 0.002 AUC) should not be
-  read as significant. The best epoch is chosen on the validation set that is also reported, so the
-  validation AUC is slightly optimistic.
-
-## 5. Reproduce
-
-### 5.1 Laptop (CPU)
-
-Environment used: Windows, Python 3.11, torch 2.13.0 (CPU), fuxictr 2.3.10
-(the baseline README recommends Python 3.12.3).
-
-```
-pip install -r requirements.txt
-pip install torch==2.13.0
-```
-
-1. Download MicroLens_1M_x2 and put the five parquet files in `data/MicroLens_1M_x2/`.
-2. `python make_subset2.py` builds the random train/validation subsets
-   (edit the paths at the top of the script; the full test file is used as is).
-3. `python task1_make.py l2` writes the new 128-d embeddings into `item_info.parquet`
-   (the original file is saved first, and row 0 stays at zero).
-   Other variants: `plain`, `std`.
-4. `python run_param_tuner.py --config config/test_local.yaml --gpu -1` trains the CTR model
-   (batch size 1024, `num_workers: 0`; a batch size of 8192 stopped silently on an 8 GB machine).
-   The dropout 0.3 run uses `config/test_dropout03.yaml` (`net_dropout: 0.3`, `epochs: 3`) with the same command.
-5. `python prediction.py --config config/test_local --expid <expid printed in the training log> --gpu -1`
-   writes `submission/prediction.csv` (columns `ID`, `Task1&2`) and a zip to upload on Codabench.
-
-### 5.2 Kaggle (GPU), final runs
-
-Environment: Kaggle notebook with a GPU, the baseline code cloned from
-https://github.com/reczoo/WWW2025_MMCTR_Challenge, fuxictr 2.3.10.
-
-1. Upload `train.parquet`, `valid.parquet`, `test_unlabeled.parquet`, `item_info.parquet` and the `l2` embeddings
-   file produced by `task1_make.py` as a private Kaggle dataset, and copy them to `data/MicroLens_1M_x2/`.
-   The `l2` file replaces `item_info.parquet`.
-2. Sample the training set with a fixed seed (2026): keep each row with probability 0.7 (4,309,637 rows).
-3. Use the baseline tuner config with this `tuner_space`:
-
-```
-tuner_space:
-    embedding_dim: 32
-    embedding_regularizer: 1.e-6
-    net_regularizer: 0
-    net_dropout: 0.3
-    dnn_hidden_units: [[1024, 512, 256]]
-    din_use_softmax: true
-    learning_rate: 1.e-3
-    batch_size: 4096
-    num_workers: 3
-    epochs: 6
-```
-
-4. Delete `feature_map.json`, `feature_processor.pkl` and `feature_vocab.json` in `data/MicroLens_1M_x2/`
-   when the data changes, then run `python run_param_tuner.py --config <config>.yaml --gpu 0`
-   (about 6 minutes per epoch with 70% of the data; early stopping with patience 3).
-5. `python prediction.py --config <config> --expid <expid printed in the training log> --gpu 0`
-   (the column of the submission must be named `Task1&2`).
+![Architecture of the project: Task 1 item embeddings (BERT + CLIP, L2-normalise, PCA to 128-d) then Task 2 DIN CTR model](architecture_mmctr.png)
 
 ## 6. Limitations
 
-- Only 70% of the training data was used (the 100% run was not done), so scores are not comparable with full-data leaderboard entries.
-- The comparison between the provided embeddings and the `l2` embeddings was made only with 4.9% of the training data;
-  it was not repeated with 50% or 70%, so it is not shown that `l2` still helps at that size.
-- Each configuration was run once; no repeated runs or hyper-parameter search.
-- The Task 2 contribution is limited: the architecture was not improved; only the number of epochs, the dropout (one alternative value tried) and the amount of training data were chosen.
-- The 50% and 70% models were not scored on Codabench; their evidence is the validation AUC.
-- Scripts contain hard-coded Windows paths that must be edited.
+- Only 70% of the training data was used (the 100% run was not done), so the score is not comparable with full-data leaderboard entries.
+- The final run was done once with a fixed seed; no repeated runs or hyper-parameter search.
+- The best epoch is chosen on the validation set that is also reported, so the validation AUC is slightly optimistic.
+- The final model was not scored on Codabench (platform blocked); its evidence is the validation AUC.
+- The contribution of the `l2` embeddings was not re-measured against the provided embeddings in the final setup.
+- The Task 2 architecture is the baseline DIN; only the number of epochs, the dropout and the amount of training data were chosen.
 
 ## 7. Credits and license
 
-Baseline code: https://github.com/reczoo/WWW2025_MMCTR_Challenge (built on FuxiCTR, Apache License 2.0).
-Dataset: MicroLens-1M, Y. Ni et al., "A Content-Driven Micro-Video Recommendation Dataset at Scale", arXiv 2023.
-This repository is released under the Apache License 2.0.
 - Baseline code: https://github.com/reczoo/WWW2025_MMCTR_Challenge (built on FuxiCTR, Apache License 2.0).
 - Dataset: MicroLens-1M, Y. Ni et al., "A Content-Driven Micro-Video Recommendation Dataset at Scale", arXiv 2023.
 - This repository is released under the Apache License 2.0.
