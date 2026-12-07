@@ -20,30 +20,9 @@ Two separate, disjoint models, trained separately (no end-to-end training of bot
 
 Ranking metric: AUC on the full test set (column name `Task1&2`).
 
-## 2. Pipeline
+## 2. Architecture
 
-```
-item_raw_feature.parquet
-   BERT text embedding (768-d)  --> L2-normalise --\
-                                                    +--> concatenate (1792-d) --> PCA (128-d)
-   CLIP-RN50 image embedding (1024-d) --> L2-normalise --/        |
-                                                                   v
-                              rescale to the scale of the provided embedding
-                                                                   |
-                                                                   v
-                     item_info.parquet (column item_emb_d128, row 0 kept at zero)
-                                                                   |
-                                         (embeddings are fixed from here on)
-                                                                   v
-  train.parquet (random 70% sample, seed 2026)
-        --> DIN CTR model (FuxiCTR 2.3.10) --> best epoch on validation
-                                                                   |
-                                                                   v
-            test_unlabeled.parquet (100%) --> prediction.csv (ID, Task1&2) --> zip --> Codabench
-```
-
-Task 1 and Task 2 are trained in two separate steps: `task1_make.py` builds the embeddings,
-then the CTR model is trained with those embeddings read as fixed input features.
+![Architecture of the project: Task 1 item embeddings (BERT + CLIP, L2-normalise, PCA to 128-d) then Task 2 DIN CTR model](architecture_mmctr.png)
 
 ## 3. Data used
 
@@ -81,11 +60,7 @@ predicted click probability mean 0.194 (min 0.0002, max 0.918).
 
 The notebook `mmctr_results.ipynb` shows these results with the code of the Task 1 embedding function and the AUC curve.
 
-## 5. Architecture of the project
-
-![Architecture of the project: Task 1 item embeddings (BERT + CLIP, L2-normalise, PCA to 128-d) then Task 2 DIN CTR model](architecture_mmctr.png)
-
-## 6. Limitations
+## 5. Limitations
 
 - Only 70% of the training data was used (the 100% run was not done), so the score is not comparable with full-data leaderboard entries.
 - The final run was done once with a fixed seed; no repeated runs or hyper-parameter search.
